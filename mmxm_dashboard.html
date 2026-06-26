@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MMXM Dashboard — NQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0D0F12;
+  --s1: #13161B;
+  --s2: #1A1E25;
+  --s3: #20252F;
+  --border: #252A33;
+  --border2: #2E3545;
+  --green: #00C48C;
+  --green-dim: rgba(0,196,140,0.12);
+  --green-mid: rgba(0,196,140,0.25);
+  --coral: #E85D4A;
+  --coral-dim: rgba(232,93,74,0.12);
+  --amber: #F0A030;
+  --amber-dim: rgba(240,160,48,0.12);
+  --purple: #8B7FE8;
+  --purple-dim: rgba(139,127,232,0.12);
+  --text: #E8EAF0;
+  --text2: #7A8199;
+  --text3: #454D61;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', system-ui, sans-serif;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* LAYOUT */
+.app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+.topbar {
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.logo { font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--green); letter-spacing: -0.5px; margin-right: 16px; }
+.logo span { color: var(--text2); font-weight: 400; }
+.nav-tabs { display: flex; gap: 2px; flex: 1; }
+.nav-tab {
+  font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 6px;
+  color: var(--text2); background: none; border: none; cursor: pointer;
+  transition: all .15s; white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); background: var(--s2); }
+.nav-tab.active { color: var(--text); background: var(--s3); }
+.topbar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.date-badge { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+.session-badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
+
+.main { overflow: hidden; }
+.panel { display: none; height: 100%; overflow-y: auto; padding: 20px; }
+.panel.active { display: block; }
+
+/* GRID LAYOUTS */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.grid-algo { display: grid; grid-template-columns: 340px 1fr; gap: 16px; height: calc(100vh - 92px); }
+
+/* CARDS */
+.card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.card-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text2); }
+.card-body { padding: 16px; }
+
+/* STAT CARDS */
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 16px; }
+.stat { background: var(--s1); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.stat-val { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--text); }
+.stat-val.pos { color: var(--green); }
+.stat-val.neg { color: var(--coral); }
+.stat-val.neu { color: var(--amber); }
+.stat-lbl { font-size: 10px; color: var(--text2); margin-top: 3px; text-transform: uppercase; letter-spacing: .06em; }
+
+/* CHECKLIST */
+.phase-section { margin-bottom: 8px; }
+.phase-head {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border-radius: var(--radius); cursor: pointer; user-select: none;
+  border: 1px solid transparent; transition: all .15s;
+}
+.phase-head:hover { background: var(--s2); }
+.phase-head.open { background: var(--s2); border-color: var(--border); }
+.phase-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.phase-name { font-size: 12px; font-weight: 600; flex: 1; }
+.phase-prog { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.phase-chevron { font-size: 10px; color: var(--text3); transition: transform .2s; }
+.phase-head.open .phase-chevron { transform: rotate(90deg); }
+.phase-items { display: none; padding: 4px 0 8px; }
+.phase-head.open + .phase-items { display: block; }
+
+.check-row {
+  display: flex; align-items: flex-start; gap: 10px; padding: 7px 12px;
+  border-radius: 6px; cursor: pointer; transition: background .12s;
+}
+.check-row:hover { background: var(--s2); }
+.check-row.done .cr-text { text-decoration: line-through; color: var(--text3); }
+.check-box {
+  width: 16px; height: 16px; border: 1.5px solid var(--border2);
+  border-radius: 4px; flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.check-box.chk { background: var(--green); border-color: var(--green); }
+.check-box.chk::after { content:''; display:block; width:9px; height:5px; border-left:2px solid #000; border-bottom:2px solid #000; transform:rotate(-45deg) translateY(-1px); }
+.cr-text { font-size: 12px; color: var(--text); line-height: 1.4; }
+.cr-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* DECISION BLOCK */
+.decision {
+  margin: 8px 12px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.decision-q { font-size: 11px; font-weight: 600; color: var(--amber); padding: 8px 12px; background: var(--amber-dim); border-bottom: 1px solid var(--border); }
+.decision-opts { display: flex; flex-direction: column; gap: 1px; background: var(--border); }
+.decision-opt {
+  padding: 8px 12px; font-size: 12px; background: var(--s1);
+  cursor: pointer; transition: background .12s; border: none; text-align: left;
+  color: var(--text); display: flex; align-items: center; gap: 8px;
+}
+.decision-opt:hover { background: var(--s2); }
+.decision-opt.selected { background: var(--green-dim); color: var(--green); }
+.decision-opt .opt-arrow { font-size: 10px; color: var(--text3); margin-left: auto; }
+.decision-result {
+  display: none; padding: 10px 12px; font-size: 12px; color: var(--text);
+  background: var(--s2); border-top: 1px solid var(--border);
+  line-height: 1.6;
+}
+.decision-result.show { display: block; }
+
+/* ALGO STATE MACHINE */
+.state-machine { display: flex; flex-direction: column; gap: 0; position: relative; padding: 16px; }
+.state-node {
+  display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--s1); margin-bottom: 2px; position: relative;
+  transition: all .2s;
+}
+.state-node.active-node { border-color: var(--amber); background: var(--amber-dim); }
+.state-node.done-node { border-color: var(--green); background: var(--green-dim); opacity: .7; }
+.state-node.blocked { opacity: .35; }
+.state-connector { width: 1px; height: 16px; background: var(--border2); margin-left: 23px; }
+.state-connector.active-conn { background: var(--green); }
+.sn-icon { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; font-family: var(--mono); }
+.sn-body { flex: 1; }
+.sn-title { font-size: 12px; font-weight: 600; color: var(--text); }
+.sn-desc { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.sn-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; margin-left: 6px; }
+
+/* TRADE FORM */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1/-1; }
+label { font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+input, select, textarea {
+  background: var(--s2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 8px 10px;
+  color: var(--text); font-family: var(--sans); font-size: 13px;
+  transition: border-color .15s; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--green); }
+input[type="number"] { font-family: var(--mono); }
+select option { background: var(--s2); }
+textarea { resize: vertical; min-height: 70px; }
+.btn {
+  padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border2);
+  cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s;
+  font-family: var(--sans);
+}
+.btn-primary { background: var(--green); color: #000; border-color: var(--green); }
+.btn-primary:hover { opacity: .85; }
+.btn-ghost { background: none; color: var(--text2); }
+.btn-ghost:hover { background: var(--s2); color: var(--text); }
+.btn-danger { background: none; color: var(--coral); border-color: var(--coral-dim); }
+.btn-danger:hover { background: var(--coral-dim); }
+
+/* TRADE TABLE */
+.trade-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.trade-table th { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.trade-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+.trade-table tr:last-child td { border-bottom: none; }
+.trade-table tr:hover td { background: var(--s2); }
+.pnl-pos { font-family: var(--mono); color: var(--green); font-weight: 500; }
+.pnl-neg { font-family: var(--mono); color: var(--coral); font-weight: 500; }
+.tag-pill { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; display: inline-block; }
+.tp-green { background: var(--green-dim); color: var(--green); }
+.tp-coral { background: var(--coral-dim); color: var(--coral); }
+.tp-amber { background: var(--amber-dim); color: var(--amber); }
+.tp-purple { background: var(--purple-dim); color: var(--purple); }
+
+/* EQUITY CHART */
+#equity-canvas { width: 100%; }
+
+/* GLOSSARY */
+.gloss-search { width: 100%; margin-bottom: 16px; }
+.gloss-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-btn {
+  font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border2);
+  background: none; color: var(--text2); cursor: pointer; transition: all .15s;
+}
+.filter-btn:hover, .filter-btn.active { background: var(--s2); color: var(--text); border-color: var(--border2); }
+.gloss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.gloss-card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden; cursor: pointer;
+  transition: border-color .15s;
+}
+.gloss-card:hover { border-color: var(--border2); }
+.gloss-card.expanded { border-color: var(--green); }
+.gc-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.gc-term { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text); }
+.gc-tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; margin-left: auto; }
+.gc-full { font-size: 11px; color: var(--text2); padding: 0 14px 10px; }
+.gc-simple { font-size: 12px; color: var(--text); padding: 10px 14px; border-top: 1px solid var(--border); line-height: 1.6; }
+.gc-detail { display: none; font-size: 11px; color: var(--text2); padding: 8px 14px 12px; border-top: 1px dashed var(--border); line-height: 1.6; font-style: italic; }
+.gloss-card.expanded .gc-detail { display: block; }
+
+/* CALENDAR */
+.cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.cal-nav { background: none; border: 1px solid var(--border2); color: var(--text2); padding: 5px 12px; border-radius: var(--radius); cursor: pointer; font-size: 12px; }
+.cal-nav:hover { background: var(--s2); color: var(--text); }
+.cal-month { font-size: 16px; font-weight: 600; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+.cal-day-label { text-align: center; font-size: 10px; color: var(--text3); font-weight: 600; padding: 4px 0; text-transform: uppercase; letter-spacing: .05em; }
+.cal-cell {
+  min-height: 80px; background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 6px 8px; cursor: pointer;
+  transition: border-color .15s; position: relative;
+}
+.cal-cell:hover { border-color: var(--border2); }
+.cal-cell.today { border-color: var(--amber); }
+.cal-cell.has-trades { border-color: var(--border2); }
+.cal-cell.empty { opacity: .3; cursor: default; }
+.cal-num { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+.cal-cell.today .cal-num { color: var(--amber); }
+.cal-pnl { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.cal-trades-count { font-size: 10px; color: var(--text3); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* MISC */
+.section-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+.empty-state { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 13px; }
+.empty-state .es-icon { font-size: 32px; margin-bottom: 10px; opacity: .4; }
+.row { display: flex; gap: 12px; align-items: center; }
+.flex1 { flex: 1; }
+.ml-auto { margin-left: auto; }
+.mt8 { margin-top: 8px; }
+.mb12 { margin-bottom: 12px; }
+
+.verdict-bar {
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+  border-radius: var(--radius); border: 1px solid; margin-bottom: 16px; font-size: 12px;
+}
+.vb-icon { font-size: 18px; }
+.vb-text { font-weight: 500; }
+.vb-sub { color: var(--text2); font-size: 11px; }
+
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width .3s; }
+
+.tooltip { position: relative; }
+.tooltip-text {
+  display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: var(--s3); border: 1px solid var(--border2); border-radius: var(--radius);
+  padding: 6px 10px; font-size: 11px; color: var(--text); white-space: nowrap; z-index: 100;
+}
+.tooltip:hover .tooltip-text { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">MMXM<span>/NQ</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPanel('dashboard')">Алгоритм</button>
+    <button class="nav-tab" onclick="showPanel('journal')">Журнал</button>
+    <button class="nav-tab" onclick="showPanel('equity')">Эквити</button>
+    <button class="nav-tab" onclick="showPanel('glossary')">Справочник</button>
+    <button class="nav-tab" onclick="showPanel('calendar')">Календарь</button>
+  </div>
+  <div class="topbar-right">
+    <span class="date-badge" id="top-date"></span>
+    <span class="session-badge" id="session-badge"></span>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+<!-- =================== DASHBOARD =================== -->
+<div class="panel active" id="panel-dashboard">
+  <div class="stat-grid" id="dash-stats"></div>
+
+  <div class="verdict-bar" id="verdict-bar">
+    <span class="vb-icon" id="vb-icon">⏳</span>
+    <div>
+      <div class="vb-text" id="vb-text">Начни заполнять чеклист</div>
+      <div class="vb-sub" id="vb-sub">Выполни подготовку перед открытием рынка</div>
+    </div>
+    <div class="ml-auto" style="text-align:right">
+      <div style="font-family:var(--mono);font-size:18px;font-weight:600" id="vb-pct">0%</div>
+      <div style="font-size:10px;color:var(--text2)">готовность</div>
+    </div>
+  </div>
+
+  <div class="grid-algo">
+    <!-- LEFT: Checklist -->
+    <div style="overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Чеклист дня</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px" onclick="resetDay()">Сброс</button>
+            <button class="btn btn-primary" style="padding:4px 10px;font-size:11px" onclick="saveDay()">Сохранить день</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:10px" id="checklist-root"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: State machine + market state -->
+    <div style="overflow-y:auto;display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Состояние алгоритма</span></div>
+        <div id="state-machine-root"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Дневные параметры</span>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>DOL (Draw On Liquidity)</label>
+              <select id="dp-dol">
+                <option value="">— выбрать —</option>
+                <option>PDH (Previous Day High)</option>
+                <option>PDL (Previous Day Low)</option>
+                <option>PWH (Previous Week High)</option>
+                <option>PWL (Previous Week Low)</option>
+                <option>Old High / BSL</option>
+                <option>Old Low / SSL</option>
+                <option>SIBI (FVG выше)</option>
+                <option>BISI (FVG ниже)</option>
+                <option>EQH (Equal Highs)</option>
+                <option>EQL (Equal Lows)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Модель дня</label>
+              <select id="dp-model">
+                <option value="">— выбрать —</option>
+                <option>MMBM (Buy Model)</option>
+                <option>MMSM (Sell Model)</option>
+                <option>MMXM (X Model)</option>
+                <option>Continuation</option>
+                <option>Purge & Revert</option>
+                <option>Ожидание / без сделок</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Уровень цены DOL</label>
+              <input type="number" id="dp-dol-price" placeholder="напр. 21450.00" step="0.25">
+            </div>
+            <div class="form-group">
+              <label>DXY направление</label>
+              <select id="dp-dxy">
+                <option value="">—</option>
+                <option>Бычий (давление на NQ вниз)</option>
+                <option>Медвежий (поддержка NQ вверх)</option>
+                <option>Нейтрально / боковик</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>SMT NQ vs ES</label>
+              <select id="dp-smt">
+                <option value="">—</option>
+                <option>Нет дивергенции</option>
+                <option>NQ новый хай, ES — нет (медвежий)</option>
+                <option>NQ новый лоу, ES — нет (бычий)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Новости сегодня</label>
+              <select id="dp-news">
+                <option value="">—</option>
+                <option>Без высоковлиятельных новостей</option>
+                <option>NFP (осторожно)</option>
+                <option>CPI (Manipulation возможна)</option>
+                <option>FOMC (Manipulation возможна)</option>
+                <option>Другие высоковлиятельные</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Заметки по анализу</label>
+              <textarea id="dp-notes" placeholder="Ключевые уровни, ожидания, наблюдения..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== JOURNAL =================== -->
+<div class="panel" id="panel-journal">
+  <div class="grid-2" style="align-items:start">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Добавить сделку</span></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Дата</label>
+            <input type="date" id="t-date">
+          </div>
+          <div class="form-group">
+            <label>Инструмент</label>
+            <select id="t-symbol">
+              <option>NQ</option><option>ES</option><option>GU</option><option>EU</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Направление</label>
+            <select id="t-dir">
+              <option value="long">Long (MMBM)</option>
+              <option value="short">Short (MMSM)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Модель</label>
+            <select id="t-model">
+              <option>MMBM</option><option>MMSM</option><option>MMXM</option>
+              <option>Purge & Revert</option><option>Continuation</option><option>LRLR</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Вход</label>
+            <input type="number" id="t-entry" placeholder="21450.00" step="0.25">
+          </div>
+          <div class="form-group">
+            <label>Стоп</label>
+            <input type="number" id="t-sl" placeholder="21420.00" step="0.25">
+          </div>
+          <div class="form-group">
+            <label>Цель (DOL)</label>
+            <input type="number" id="t-tp" placeholder="21520.00" step="0.25">
+          </div>
+          <div class="form-group">
+            <label>Выход (факт)</label>
+            <input type="number" id="t-exit" placeholder="21510.00" step="0.25">
+          </div>
+          <div class="form-group">
+            <label>Контракты</label>
+            <input type="number" id="t-size" placeholder="1" min="1" value="1">
+          </div>
+          <div class="form-group">
+            <label>Сессия</label>
+            <select id="t-session">
+              <option>Лондон AM (02:30-04:00)</option>
+              <option>Лондон (05:30-07:00)</option>
+              <option>NYSE Open (09:30-11:00)</option>
+              <option>AM (11:00-12:00)</option>
+              <option>PM (14:00-15:30)</option>
+              <option>Power Hour (15:00-16:00)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>T@PDA</label>
+            <select id="t-tapda">
+              <option value="1">Да — подтверждён</option>
+              <option value="0">Нет</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>SMR подтверждён</label>
+            <select id="t-smr">
+              <option value="1">Да</option>
+              <option value="0">Нет</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Заметки / разбор</label>
+            <textarea id="t-notes" placeholder="Что видел, почему вошёл, что можно улучшить..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Эмоциональное состояние</label>
+            <select id="t-emotion">
+              <option>Спокойный / нейтральный</option>
+              <option>Уверенный</option>
+              <option>Нетерпеливый</option>
+              <option>Страх пропустить (FOMO)</option>
+              <option>Злой / расстроенный</option>
+              <option>Усталый</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Оценка сделки</label>
+            <select id="t-rating">
+              <option value="5">5 — эталон</option>
+              <option value="4">4 — хорошая</option>
+              <option value="3">3 — средняя</option>
+              <option value="2">2 — слабая</option>
+              <option value="1">1 — ошибка</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn btn-primary flex1" onclick="addTrade()">Добавить сделку</button>
+          <button class="btn btn-ghost" onclick="clearTradeForm()">Очистить</button>
+        </div>
+        <div id="trade-msg" style="margin-top:8px;font-size:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:0" id="journal-stats"></div>
+      <div class="card" style="overflow:hidden">
+        <div class="card-header">
+          <span class="card-title">История сделок</span>
+          <input type="text" id="journal-search" placeholder="поиск..." style="width:160px;padding:4px 8px;font-size:12px">
+        </div>
+        <div style="overflow-x:auto">
+          <table class="trade-table" id="trade-table">
+            <thead>
+              <tr>
+                <th>Дата</th><th>Инстр.</th><th>Модель</th><th>Вход</th><th>Выход</th>
+                <th>PnL $</th><th>PnL пт</th><th>R:R</th><th>T@PDA</th><th>Оценка</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="trade-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== EQUITY =================== -->
+<div class="panel" id="panel-equity">
+  <div class="stat-grid" id="equity-stats"></div>
+  <div class="grid-2" style="align-items:start">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Кривая доходности</span>
+        <select id="eq-filter" onchange="renderEquity()" style="font-size:11px;padding:3px 8px;background:var(--s2);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius)">
+          <option value="all">Все время</option>
+          <option value="month">Этот месяц</option>
+          <option value="week">Эта неделя</option>
+        </select>
+      </div>
+      <div class="card-body">
+        <canvas id="equity-canvas" height="240"></canvas>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Результаты по моделям</span></div>
+        <div class="card-body" id="model-stats"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Результаты по сессиям</span></div>
+        <div class="card-body" id="session-stats"></div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:16px" class="card">
+    <div class="card-header"><span class="card-title">Win Rate по дням недели</span></div>
+    <div class="card-body">
+      <canvas id="weekday-canvas" height="120"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- =================== GLOSSARY =================== -->
+<div class="panel" id="panel-glossary">
+  <input class="gloss-search" type="text" id="gloss-search" placeholder="Поиск термина..." oninput="renderGlossary()">
+  <div class="gloss-filters" id="gloss-filters"></div>
+  <div class="gloss-grid" id="gloss-grid"></div>
+</div>
+
+<!-- =================== CALENDAR =================== -->
+<div class="panel" id="panel-calendar">
+  <div class="cal-header">
+    <button class="cal-nav" onclick="changeMonth(-1)">&#8592; Назад</button>
+    <span class="cal-month" id="cal-month-label"></span>
+    <button class="cal-nav" onclick="changeMonth(1)">Вперёд &#8594;</button>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div id="cal-day-detail" style="margin-top:16px;display:none"></div>
+</div>
+
+</div><!-- .main -->
+</div><!-- .app -->
+
+<script>
+// =================== DATA ===================
+const GLOSSARY = [
+  { term:"IPDA", full:"Interbank Price Delivery Algorithm", tag:"Основа", color:"purple",
+    simple:"Алгоритм, который двигает рынок. Не люди — программа, доставляющая цену от одного уровня ликвидности к другому строго по времени.",
+    detail:"Zeussy: «Если рынок не управляется алгоритмом — как объяснить, что одни и те же паттерны происходят из одних и тех же уровней в одно и то же время каждую неделю?»" },
+  { term:"AMD", full:"Accumulation / Manipulation / Distribution", tag:"Модель", color:"amber",
+    simple:"Три фазы любого движения. Боковик (A) → ложный пробой против тебя — выбивает стопы (M) → реальное движение к цели (D). Большинство теряют деньги именно на фазе M.",
+    detail:"Manipulation — не случайность. Это намеренный сбор стопов и ликвидности перед Distribution." },
+  { term:"DOL", full:"Draw On Liquidity", tag:"Цель", color:"green",
+    simple:"Куда идёт цена? DOL — цель движения. Без DOL сделки нет. Это PDH, PDL, старый хай/лоу, незакрытый FVG.",
+    detail:"Zeussy: «Твоя единственная задача — определить дневной Draw On Liquidity. Когда DOL определён, всё остальное встаёт на место.»" },
+  { term:"MMBM", full:"Market Maker Buy Model", tag:"Модель", color:"green",
+    simple:"Sweep вниз (SSL) → SMR → рост к BSL. Рынок ныряет вниз, выбивает шортистов, потом резко растёт. Ты входишь на развороте в точке SMR.",
+    detail:"Inception → Sweep SSL → SMR → Expansion → Terminus (DOL). Фрактален на всех таймфреймах." },
+  { term:"MMSM", full:"Market Maker Sell Model", tag:"Модель", color:"coral",
+    simple:"Sweep вверх (BSL) → SMR → падение к SSL. Зеркало MMBM. Рынок делает ложный пробой вверх, ловит лонгистов, потом падает.",
+    detail:"Inception → Sweep BSL → SMR → Expansion down → Terminus (DOL). ICT торговал полный MMSM за 90 мин." },
+  { term:"MMXM", full:"Market Maker X Model", tag:"Модель", color:"purple",
+    simple:"Две модели подряд: MMBM переходит в MMSM или наоборот. Что на H1 выглядит откатом — на M5 является полноценным MMBM фракталом.",
+    detail:"MMXM фракталы начинаются и заканчиваются на конкретных ценовых уровнях внутри конкретных временных циклов." },
+  { term:"SMR", full:"Smart Money Reversal", tag:"Вход", color:"amber",
+    simple:"Точка разворота умных денег. После Sweep цена разворачивается и ты видишь MSS. Здесь вход. До SMR — наблюдаешь. После SMR — действуешь.",
+    detail:"SMR ≠ просто разворот. SMR = разворот В ПРАВИЛЬНОМ МЕСТЕ (POI) В ПРАВИЛЬНОЕ ВРЕМЯ (цикл)." },
+  { term:"MSS", full:"Market Structure Shift", tag:"Подтверждение", color:"amber",
+    simple:"Пробой структуры в обратную сторону после Sweep. Если шли вниз — MSS это пробой последнего локального хая вверх. Zeussy добавил правила тайминга.",
+    detail:"Zeussy MSS Pattern: конкретный способ видеть MSS через SIBI/BISI и временные циклы." },
+  { term:"T@PDA", full:"Time at Price Delivery Area", tag:"Фильтр", color:"green",
+    simple:"Два условия одновременно: цена в зоне POI И правильное время цикла. Оба вместе = высокая вероятность. Одно без другого — пропускаешь.",
+    detail:"Zeussy: «T@PDA подтвердила SMR. Должно быть, случайность.» (сарказм — это не случайность)." },
+  { term:"POI", full:"Point of Interest", tag:"Уровень", color:"amber",
+    simple:"Зона, куда ожидаешь возврат цены для входа. FVG, OB, SIBI, BISI, BPR — всё это POI. Чистый POI = ещё не тестированный в текущем цикле.",
+    detail:"POI должен быть в направлении DOL. Рандомный FVG без контекста — не POI." },
+  { term:"SIBI / BISI", full:"Sellside Imbalance Buyside Inefficiency / Buyside Imbalance Sellside Inefficiency", tag:"Уровень", color:"purple",
+    simple:"SIBI — зона дисбаланса, в которую цена вернётся сверху вниз (для продаж). BISI — снизу вверх (для покупок). По сути — незакрытые FVG с направлением.",
+    detail:"Hourly SIBI/BISI — ключевые POI для дневных сделок. Цена почти всегда возвращается к ним." },
+  { term:"BSL / SSL", full:"Buyside / Sellside Liquidity", tag:"Ликвидность", color:"coral",
+    simple:"BSL — стопы лонгистов и лимиты продаж ВЫШЕ рынка (над хаями). SSL — стопы шортистов НИЖЕ рынка (под лоями). Алгоритм движется к ним.",
+    detail:"Равные хаи, равные лоя, предыдущие дневные/недельные хаи-лои — там ликвидность." },
+  { term:"PDH / PDL", full:"Previous Day High / Previous Day Low", tag:"Уровень", color:"green",
+    simple:"Хай и лоу предыдущего дня. Часто являются DOL на текущий день. Простой но мощный уровень.",
+    detail:"PWH/PWL (Previous Week High/Low) — недельные версии. PXH/PXL — предыдущего цикла." },
+  { term:"LRLR", full:"Low Resistance Liquidity Run", tag:"Сетап", color:"green",
+    simple:"«Чистый» ход без сопротивления от Inception к Terminus. Только такие сделки стоит торговать. HRLR (High Resistance) — пропускай.",
+    detail:"Zeussy: «Всё что нужно для LRLR — Inception + Terminus. Остальное приложится.»" },
+  { term:"FVG", full:"Fair Value Gap", tag:"Уровень", color:"purple",
+    simple:"Зона дисбаланса — три свечи, где средняя не перекрывается первой и третьей. Цена возвращается закрыть FVG. Само по себе — не сигнал, только в контексте.",
+    detail:"Ошибка новичков: брать любой FVG в Silver Bullet окне. Нужен контекст: правильная модель + правильное время." },
+  { term:"BPR", full:"Balanced Price Range", tag:"Уровень", color:"amber",
+    simple:"Перекрывающиеся FVG в разные стороны. Zeussy называет это «самым важным алгоритмическим концептом доставки цены».",
+    detail:"Zeussy посвятил лекцию BPR: «эта лекция поднимет понимание Time Cycles и BPR на новый уровень»." },
+  { term:"90-мин цикл", full:"90-Minute Time Cycle", tag:"Время", color:"green",
+    simple:"Рынок движется 90-минутными блоками. Каждый цикл — своя мини-AMD. Знаешь время цикла — знаешь когда ждать Manipulation и когда Distribution.",
+    detail:"Старты: 02:30, 04:00, 05:30, 07:00, 09:30, 11:00, 12:30, 14:00, 15:30 (NY time)." },
+  { term:"SMT", full:"Smart Money Divergence", tag:"Фильтр", color:"amber",
+    simple:"Когда NQ обновляет хай/лоу, а ES — нет (или наоборот). Сигнал разворота. Алгоритм не может одновременно обновить оба инструмента — это его «след».",
+    detail:"Zeussy: «SMT можно антиципировать заранее.» Использует SMT Detector с алертами." },
+  { term:"Purge & Revert", full:"Purge & Revert Model", tag:"Модель", color:"coral",
+    simple:"Цена пробивает лоу/хай цикла (Purge), потом резко возвращается в диапазон (Revert). Вход — на возврате. Цель — предыдущий хай/лоу цикла.",
+    detail:"Шорты после открытия: Purge PXH → Revert → шорт. Работает на 10-мин циклах тоже." },
+  { term:"Inception / Terminus", full:"Inception & Terminus", tag:"Основа", color:"purple",
+    simple:"Inception = начало модели (откуда). Terminus = конец, цель (куда). MMXM всегда начинается и заканчивается на конкретных уровнях внутри временных циклов.",
+    detail:"Zeussy: «Всё что нужно для LRLR — Inception и Terminus. Больше ничего.»" },
+  { term:"Continuation Model", full:"Continuation Model", tag:"Модель", color:"green",
+    simple:"После завершения MMBM — ждёшь Purge нижнего цикла и продолжение вверх к HTF DOL. Это не новая сделка — это продолжение той же программы алгоритма.",
+    detail:"Zeussy: «После завершения MMBM — Continuation Model берёт управление и ведёт к реальному дневному DOL.»" },
+  { term:"Reversal Sequence", full:"Reversal Sequence", tag:"Паттерн", color:"coral",
+    simple:"Последовательность событий перед любым разворотом. Zeussy: «Blueprint для каждого разворота рынка на всех таймфреймах.»",
+    detail:"Включает: смену структуры, SMT дивергенцию, появление в ключевом временном окне, работу с IPDA." },
+];
+
+const CHECKLIST = [
+  { phase:"Подготовка", color:"#8B7FE8", time:"До 02:00 NY", items:[
+    { text:"Weekly DOL определён", sub:"BSL выше или SSL ниже? Где недельная цель?" },
+    { text:"Daily DOL завтра", sub:"PDH / PDL / Old High-Low / незакрытый SIBI или BISI" },
+    { text:"Ключевые PD-массивы на H4/H1", sub:"FVG, OB, SIBI, BISI, BPR в направлении DOL" },
+    { text:"DXY проверен", sub:"DXY вверх = давление на NQ вниз, и наоборот" },
+    { text:"SMT NQ vs ES оценён", sub:"Один обновляет хай/лоу, другой нет? Сигнал разворота" },
+    { text:"Экономический календарь проверен", sub:"NFP / CPI / FOMC — новости = Manipulation" },
+  ],
+  decision:{ q:"Рыночный контекст?", opts:[
+    { label:"Бычий — MMBM", icon:"↑", result:"Ждать Manipulation вниз (Sweep SSL) → SMR → лонг к BSL." },
+    { label:"Медвежий — MMSM", icon:"↓", result:"Ждать Manipulation вверх (Sweep BSL) → SMR → шорт к SSL." },
+    { label:"Консолидация (Acc.)", icon:"↔", result:"Мы в фазе Accumulation. Не торговать. Ликвидность инженерится." },
+    { label:"Не ясно — сижу", icon:"✋", result:"Без чёткого DOL сделок нет. Zeussy: «No DOL — no trade.»" },
+  ]}},
+  { phase:"Лондон", color:"#00C48C", time:"02:00–08:00 NY", items:[
+    { text:"Opening Price 02:30 отмечен", sub:"Цена выше или ниже OP задаёт направление цикла" },
+    { text:"Sweep / Purge первого уровня замечен", sub:"Был ли выбит ликвидностный уровень? Фаза Manipulation" },
+    { text:"SMR внутри POI сформировался", sub:"MSS + T@PDA = высоковероятный разворот" },
+    { text:"Лондонская модель определена", sub:"MMBM / MMSM / Partial / Боковик" },
+  ],
+  decision:{ q:"Что сформировалось в Лондоне?", opts:[
+    { label:"Полный MMBM", icon:"✅", result:"На NYSE: Continuation Model к HTF DOL или MMSM если DOL наверху закрыт." },
+    { label:"Полный MMSM", icon:"✅", result:"На NYSE: Continuation вниз к SSL или MMBM если DOL снизу закрыт." },
+    { label:"Частичный ход", icon:"⏳", result:"NYSE продолжит движение в ту же сторону. POI Лондона держать на графике." },
+    { label:"Боковик / ничего", icon:"—", result:"Ликвидность инженерится. NYSE будет иметь первый чистый LRLR." },
+  ]}},
+  { phase:"NYSE Open (AM)", color:"#F0A030", time:"09:30–12:00 NY", items:[
+    { text:"Opening Price 09:30 запомнен", sub:"Отметить как Inception потенциальной модели" },
+    { text:"Accumulation (боковик 0–15 мин) замечен", sub:"Флет после открытия = алгоритм набирает позицию" },
+    { text:"Manipulation — ложный пробой первого уровня", sub:"Sweep BSL или SSL? Это ловушка для большинства" },
+    { text:"SMR сформировался внутри POI", sub:"MSS вниз (шорт) или вверх (лонг) после Sweep" },
+    { text:"T@PDA подтверждён", sub:"Правильное время + правильный уровень одновременно" },
+    { text:"DOL чистый и достижимый", sub:"Достаточно пространства до DOL? Risk:Reward минимум 1:2" },
+    { text:"Нет новостей в следующие 30 мин", sub:"Новости = возможная манипуляция, стоп может быть выбит" },
+  ],
+  decision:{ q:"AM: все условия выполнены?", opts:[
+    { label:"Все есть — вхожу", icon:"🎯", result:"Войти у SMR. Стоп — за Sweep. Цель — DOL. Управлять по циклам." },
+    { label:"Не все — жду PM", icon:"⏳", result:"Ждать PM 13:30–15:00. Purge Cycle Low + Revert → Continuation." },
+    { label:"Условий нет — не торгую", icon:"✋", result:"Правильное решение. Zeussy: «Sit on your hands.» Разбирать день вечером." },
+  ]}},
+  { phase:"Lunch / PM", color:"#E85D4A", time:"12:00–16:00 NY", items:[
+    { text:"Lunch (12:00–13:30): не торгую", sub:"Высокое сопротивление — HRLR среда, пропускать" },
+    { text:"PM: MMBM в AM завершён → Continuation", sub:"Purge Previous Cycle Low → Revert → Distribution к HTF DOL" },
+    { text:"Power Hour 15:00–16:00: SMR в 30-мин цикле", sub:"Предыдущий Cycle Low / High как новый DOL для PM" },
+  ],
+  decision:{ q:"Итог дня?", opts:[
+    { label:"LRLR отработал", icon:"✅", result:"Записать модель, Inception, Terminus. Повторить поиск завтра." },
+    { label:"Видел но пропустил", icon:"👁", result:"Разобрать: чего не хватало для уверенности? Практика на симуляторе." },
+    { label:"Высокое сопротивление — правильно сидел", icon:"🛡", result:"HRLR — это не сетапы. Дисциплина важнее активности." },
+    { label:"Ошибка — разбираю", icon:"📋", result:"1) Был ли DOL? 2) Чистый POI? 3) Правильное время? 4) Где нарушил правила?" },
+  ]}},
+  { phase:"Разбор дня", color:"#7A8199", time:"После 16:00", items:[
+    { text:"H1-хронология: каждый цикл + что произошло", sub:"AMD по каждому 90-мин циклу" },
+    { text:"Модель дня определена (MMBM / MMSM / MMXM)", sub:"Отметить Inception, Sweep, SMR, Terminus" },
+    { text:"T@PDA сигналы были видны в правильное время?", sub:"Если пропустил — уровень или время?" },
+    { text:"Сделка оценена: вход, управление, выход", sub:"Где вошёл относительно SMR?" },
+    { text:"Карта обновлена: новые BSL/SSL уровни", sub:"DOL на следующую сессию" },
+  ]}
+];
+
+const STATE_NODES = [
+  { id:'acc', label:'Accumulation', desc:'Боковик, инженерия ликвидности', color:'#8B7FE8' },
+  { id:'manip', label:'Manipulation (Sweep)', desc:'Ложный пробой BSL или SSL', color:'#E85D4A' },
+  { id:'smr', label:'Smart Money Reversal', desc:'MSS + T@PDA подтверждение', color:'#F0A030' },
+  { id:'expansion', label:'Expansion', desc:'LRLR к DOL', color:'#00C48C' },
+  { id:'terminus', label:'Terminus (DOL достигнут)', desc:'Закрытие / частичная фиксация', color:'#00C48C' },
+];
+
+// =================== STORAGE ===================
+function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) || def; } catch(e){ return def; } }
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let trades = load('mmxm_trades', []);
+let dayState = load('mmxm_day_' + todayKey(), { checks:{}, decisions:{}, params:{}, algoStep:0 });
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+
+function saveDayState() { save('mmxm_day_' + todayKey(), dayState); }
+
+// =================== INIT ===================
+function init() {
+  setTopBar();
+  renderChecklist();
+  renderStateMachine();
+  renderDashStats();
+  renderJournalStats();
+  renderTradeTable();
+  renderGlossary();
+  renderEquity();
+  renderCalendar();
+  setInterval(setTopBar, 30000);
+
+  document.getElementById('journal-search').addEventListener('input', renderTradeTable);
+  restoreDayParams();
+}
+
+function setTopBar() {
+  const now = new Date();
+  document.getElementById('top-date').textContent = now.toLocaleDateString('ru-RU', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  const nyHour = new Date(now.toLocaleString('en-US', { timeZone:'America/New_York' })).getHours();
+  const nyMin = new Date(now.toLocaleString('en-US', { timeZone:'America/New_York' })).getMinutes();
+  const nyTime = nyHour * 60 + nyMin;
+  let sess = '', color = 'var(--text3)', bg = 'var(--border)';
+  if (nyTime >= 150 && nyTime < 240) { sess='🟢 Лондон'; color='var(--green)'; bg='var(--green-dim)'; }
+  else if (nyTime >= 570 && nyTime < 720) { sess='🟡 NYSE Open AM'; color='var(--amber)'; bg='var(--amber-dim)'; }
+  else if (nyTime >= 720 && nyTime < 810) { sess='🔴 Lunch'; color='var(--coral)'; bg='var(--coral-dim)'; }
+  else if (nyTime >= 840 && nyTime < 960) { sess='🟡 PM Session'; color='var(--amber)'; bg='var(--amber-dim)'; }
+  else { sess='⚫ Закрыт'; }
+  const badge = document.getElementById('session-badge');
+  badge.textContent = sess; badge.style.color = color; badge.style.background = bg;
+}
+
+// =================== PANEL NAV ===================
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'equity') renderEquity();
+  if (id === 'calendar') renderCalendar();
+}
+
+// =================== CHECKLIST ===================
+function renderChecklist() {
+  const root = document.getElementById('checklist-root');
+  root.innerHTML = '';
+  CHECKLIST.forEach((phase, pi) => {
+    const section = document.createElement('div');
+    section.className = 'phase-section';
+
+    const doneCount = phase.items.filter((_,ii) => dayState.checks[pi+'-'+ii]).length;
+    const total = phase.items.length;
+
+    const head = document.createElement('div');
+    head.className = 'phase-head' + (pi === 0 ? ' open' : '');
+    head.innerHTML = `<span class="phase-dot" style="background:${phase.color}"></span>
+      <span class="phase-name" style="color:${phase.color}">${phase.phase}</span>
+      <span style="font-size:10px;color:var(--text3);margin-right:4px">${phase.time}</span>
+      <span class="phase-prog">${doneCount}/${total}</span>
+      <span class="phase-chevron">▶</span>`;
+    head.onclick = () => { head.classList.toggle('open'); };
+    section.appendChild(head);
+
+    const items = document.createElement('div');
+    items.className = 'phase-items';
+
+    phase.items.forEach((item, ii) => {
+      const key = pi+'-'+ii;
+      const done = !!dayState.checks[key];
+      const row = document.createElement('div');
+      row.className = 'check-row' + (done ? ' done' : '');
+      row.innerHTML = `<div class="check-box${done?' chk':''}"></div>
+        <div><div class="cr-text">${item.text}</div><div class="cr-sub">${item.sub}</div></div>`;
+      row.onclick = () => {
+        dayState.checks[key] = !dayState.checks[key];
+        saveDayState();
+        renderChecklist();
+        renderDashStats();
+        updateVerdict();
+        updateAlgoStep();
+      };
+      items.appendChild(row);
+    });
+
+    if (phase.decision) {
+      const db = document.createElement('div');
+      db.className = 'decision';
+      const saved = dayState.decisions[pi];
+      db.innerHTML = `<div class="decision-q">${phase.decision.q}</div>
+        <div class="decision-opts">${phase.decision.opts.map((o,oi) =>
+          `<button class="decision-opt${saved===oi?' selected':''}" onclick="setDecision(${pi},${oi},event)">
+            <span style="font-size:14px">${o.icon}</span> ${o.label}
+            <span class="opt-arrow">▶</span>
+          </button>`
+        ).join('')}</div>
+        <div class="decision-result${saved!=null?' show':''}" id="dec-res-${pi}">${saved!=null ? phase.decision.opts[saved].result : ''}</div>`;
+      items.appendChild(db);
+    }
+
+    section.appendChild(items);
+    root.appendChild(section);
+  });
+
+  updateVerdict();
+}
+
+function setDecision(pi, oi, e) {
+  e.stopPropagation();
+  dayState.decisions[pi] = oi;
+  saveDayState();
+  renderChecklist();
+}
+
+function updateVerdict() {
+  const allKeys = [];
+  CHECKLIST.forEach((p,pi) => p.items.forEach((_,ii) => allKeys.push(pi+'-'+ii)));
+  const done = allKeys.filter(k => dayState.checks[k]).length;
+  const total = allKeys.length;
+  const pct = Math.round(done/total*100);
+  document.getElementById('vb-pct').textContent = pct + '%';
+
+  const bar = document.getElementById('verdict-bar');
+  const icon = document.getElementById('vb-icon');
+  const text = document.getElementById('vb-text');
+  const sub = document.getElementById('vb-sub');
+
+  if (pct < 20) {
+    bar.style.cssText = 'border-color:var(--border);background:var(--s1)';
+    icon.textContent = '⏳'; text.textContent = 'Начни подготовку'; sub.textContent = 'Выполни HTF анализ перед рынком';
+  } else if (pct < 50) {
+    bar.style.cssText = 'border-color:var(--amber);background:var(--amber-dim)';
+    icon.textContent = '🔍'; text.textContent = 'В процессе анализа'; sub.textContent = 'Определи DOL и контекст рынка';
+  } else if (pct < 80) {
+    bar.style.cssText = 'border-color:var(--amber);background:var(--amber-dim)';
+    icon.textContent = '🎯'; text.textContent = 'Почти готов'; sub.textContent = 'Дожми чеклист перед открытием рынка';
+  } else {
+    bar.style.cssText = 'border-color:var(--green);background:var(--green-dim)';
+    icon.textContent = '✅'; text.textContent = 'Готов к рынку'; sub.textContent = 'Все условия проверены. Торгуй только свою модель.';
+  }
+}
+
+function updateAlgoStep() {
+  const phase0Done = [0,1,2,3,4,5].filter(i => dayState.checks['0-'+i]).length;
+  const phase1Done = [0,1,2,3].filter(i => dayState.checks['1-'+i]).length;
+  const phase2Done = [0,1,2,3,4,5,6].filter(i => dayState.checks['2-'+i]).length;
+
+  let step = 0;
+  if (phase0Done >= 3) step = 1;
+  if (phase1Done >= 2) step = 2;
+  if (phase2Done >= 4) step = 3;
+  if (phase2Done >= 6) step = 4;
+  dayState.algoStep = step;
+  saveDayState();
+  renderStateMachine();
+}
+
+// =================== STATE MACHINE ===================
+function renderStateMachine() {
+  const root = document.getElementById('state-machine-root');
+  root.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'state-machine';
+  const step = dayState.algoStep || 0;
+
+  STATE_NODES.forEach((node, i) => {
+    const isDone = i < step;
+    const isActive = i === step;
+    const isBlocked = i > step;
+
+    const nd = document.createElement('div');
+    nd.className = 'state-node' + (isActive ? ' active-node' : '') + (isDone ? ' done-node' : '') + (isBlocked ? ' blocked' : '');
+
+    const iconColor = isDone ? 'var(--green)' : isActive ? 'var(--amber)' : 'var(--border2)';
+    const iconText = isDone ? '✓' : (i+1);
+
+    nd.innerHTML = `<div class="sn-icon" style="border-color:${iconColor};color:${iconColor}">${iconText}</div>
+      <div class="sn-body">
+        <div class="sn-title">${node.label} ${isActive ? '<span class="sn-badge" style="background:var(--amber-dim);color:var(--amber)">Текущий</span>' : ''} ${isDone ? '<span class="sn-badge" style="background:var(--green-dim);color:var(--green)">Готово</span>' : ''}</div>
+        <div class="sn-desc">${node.desc}</div>
+      </div>`;
+
+    div.appendChild(nd);
+
+    if (i < STATE_NODES.length - 1) {
+      const conn = document.createElement('div');
+      conn.className = 'state-connector' + (isDone ? ' active-conn' : '');
+      div.appendChild(conn);
+    }
+  });
+
+  root.appendChild(div);
+}
+
+// =================== DASHBOARD STATS ===================
+function renderDashStats() {
+  const today = todayKey();
+  const todayTrades = trades.filter(t => t.date === today);
+  const totalPnL = todayTrades.reduce((s,t) => s + (t.pnl||0), 0);
+  const wins = todayTrades.filter(t => (t.pnl||0) > 0).length;
+  const allKeys = [];
+  CHECKLIST.forEach((p,pi) => p.items.forEach((_,ii) => allKeys.push(pi+'-'+ii)));
+  const done = allKeys.filter(k => dayState.checks[k]).length;
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat"><div class="stat-val ${totalPnL>0?'pos':totalPnL<0?'neg':'neu'}">${totalPnL>=0?'+':''}$${(totalPnL*20).toFixed(0)}</div><div class="stat-lbl">PnL сегодня</div></div>
+    <div class="stat"><div class="stat-val">${todayTrades.length}</div><div class="stat-lbl">Сделок сегодня</div></div>
+    <div class="stat"><div class="stat-val ${wins>0?'pos':''}">${todayTrades.length>0?Math.round(wins/todayTrades.length*100)+'%':'—'}</div><div class="stat-lbl">Win rate</div></div>
+    <div class="stat"><div class="stat-val neu">${done}/${allKeys.length}</div><div class="stat-lbl">Чеклист</div></div>`;
+}
+
+function restoreDayParams() {
+  const p = dayState.params || {};
+  ['dol','model','dol-price','dxy','smt','news','notes'].forEach(k => {
+    const el = document.getElementById('dp-'+k);
+    if (el && p[k] !== undefined) el.value = p[k];
+  });
+  ['dol','model','dol-price','dxy','smt','news','notes'].forEach(k => {
+    const el = document.getElementById('dp-'+k);
+    if (el) el.addEventListener('change', () => {
+      dayState.params[k] = el.value; saveDayState();
+    });
+    if (el && el.tagName === 'TEXTAREA') el.addEventListener('input', () => {
+      dayState.params[k] = el.value; saveDayState();
+    });
+  });
+}
+
+function saveDay() {
+  saveDayState();
+  const msg = document.createElement('div');
+  showMsg('dashboard', 'День сохранён ✓');
+}
+
+function resetDay() {
+  if (!confirm('Сбросить чеклист на сегодня?')) return;
+  dayState = { checks:{}, decisions:{}, params:{}, algoStep:0 };
+  saveDayState();
+  renderChecklist();
+  renderStateMachine();
+  renderDashStats();
+}
+
+// =================== TRADES ===================
+function addTrade() {
+  const get = id => document.getElementById(id).value;
+  const entry = parseFloat(get('t-entry'));
+  const exitP = parseFloat(get('t-exit'));
+  const sl = parseFloat(get('t-sl'));
+  const tp = parseFloat(get('t-tp'));
+  const size = parseInt(get('t-size')) || 1;
+  const dir = get('t-dir');
+
+  if (!get('t-date') || isNaN(entry) || isNaN(exitP)) {
+    showFieldMsg('trade-msg', 'Заполни дату, вход и выход', 'coral');
+    return;
+  }
+
+  const pts = dir === 'long' ? exitP - entry : entry - exitP;
+  const slPts = sl ? Math.abs(entry - sl) : null;
+  const tpPts = tp ? Math.abs(tp - entry) : null;
+  const rr = slPts && tpPts ? +(tpPts/slPts).toFixed(2) : null;
+  const pnl = pts * size;
+
+  const trade = {
+    id: Date.now(),
+    date: get('t-date'),
+    symbol: get('t-symbol'),
+    dir,
+    model: get('t-model'),
+    entry, exit: exitP, sl, tp, size,
+    pts: +pts.toFixed(2),
+    pnl: +pnl.toFixed(2),
+    rr,
+    session: get('t-session'),
+    tapda: get('t-tapda') === '1',
+    smr: get('t-smr') === '1',
+    notes: get('t-notes'),
+    emotion: get('t-emotion'),
+    rating: parseInt(get('t-rating')),
+  };
+
+  trades.unshift(trade);
+  save('mmxm_trades', trades);
+  clearTradeForm();
+  renderTradeTable();
+  renderJournalStats();
+  renderDashStats();
+  showFieldMsg('trade-msg', 'Сделка добавлена ✓', 'green');
+}
+
+function deleteTrade(id) {
+  if (!confirm('Удалить сделку?')) return;
+  trades = trades.filter(t => t.id !== id);
+  save('mmxm_trades', trades);
+  renderTradeTable();
+  renderJournalStats();
+}
+
+function clearTradeForm() {
+  document.getElementById('t-date').value = todayKey();
+  ['t-entry','t-exit','t-sl','t-tp','t-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('t-size').value = '1';
+}
+
+function renderTradeTable() {
+  const q = (document.getElementById('journal-search').value || '').toLowerCase();
+  const filtered = trades.filter(t =>
+    !q || [t.date,t.symbol,t.model,t.session,t.notes].join(' ').toLowerCase().includes(q)
+  );
+
+  const tbody = document.getElementById('trade-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text3);padding:24px">Нет сделок</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => {
+    const pnlDollar = (t.pnl * 20).toFixed(0);
+    const pnlClass = t.pnl > 0 ? 'pnl-pos' : t.pnl < 0 ? 'pnl-neg' : '';
+    const modelColors = { MMBM:'tp-green', MMSM:'tp-coral', MMXM:'tp-purple', 'Purge & Revert':'tp-coral', Continuation:'tp-green', LRLR:'tp-amber' };
+    const mc = modelColors[t.model] || 'tp-amber';
+    return `<tr>
+      <td style="font-family:var(--mono);font-size:11px">${t.date}</td>
+      <td style="font-family:var(--mono);font-weight:600">${t.symbol}</td>
+      <td><span class="tag-pill ${mc}">${t.model}</span></td>
+      <td style="font-family:var(--mono)">${t.entry}</td>
+      <td style="font-family:var(--mono)">${t.exit}</td>
+      <td class="${pnlClass}">${t.pnl>0?'+':''}$${pnlDollar}</td>
+      <td class="${pnlClass}">${t.pts>0?'+':''}${t.pts}pt</td>
+      <td style="font-family:var(--mono)">${t.rr ? t.rr+'R' : '—'}</td>
+      <td>${t.tapda ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--text3)">—</span>'}</td>
+      <td>${'★'.repeat(t.rating||0)}<span style="color:var(--text3)">${'★'.repeat(5-(t.rating||0))}</span></td>
+      <td><button class="btn btn-danger" style="padding:3px 8px;font-size:11px" onclick="deleteTrade(${t.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderJournalStats() {
+  const wins = trades.filter(t => t.pnl > 0).length;
+  const losses = trades.filter(t => t.pnl < 0).length;
+  const totalPts = trades.reduce((s,t) => s+t.pts,0);
+  const totalDollar = trades.reduce((s,t) => s+(t.pnl*20),0);
+  const wr = trades.length ? Math.round(wins/trades.length*100) : 0;
+  const avgWin = wins ? trades.filter(t=>t.pnl>0).reduce((s,t)=>s+t.pts,0)/wins : 0;
+  const avgLoss = losses ? Math.abs(trades.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pts,0)/losses) : 0;
+  const pf = avgLoss > 0 ? (avgWin/avgLoss).toFixed(2) : '—';
+
+  document.getElementById('journal-stats').innerHTML = `
+    <div class="stat"><div class="stat-val ${totalDollar>=0?'pos':'neg'}">${totalDollar>=0?'+':''}$${Math.abs(totalDollar).toFixed(0)}</div><div class="stat-lbl">Общий PnL</div></div>
+    <div class="stat"><div class="stat-val ${wr>=50?'pos':'neg'}">${wr}%</div><div class="stat-lbl">Win Rate</div></div>
+    <div class="stat"><div class="stat-val">${trades.length}</div><div class="stat-lbl">Сделок всего</div></div>
+    <div class="stat"><div class="stat-val neu">${pf}</div><div class="stat-lbl">Profit Factor</div></div>`;
+}
+
+// =================== EQUITY CHART ===================
+function renderEquity() {
+  const filter = document.getElementById('eq-filter')?.value || 'all';
+  const now = new Date();
+  let filtered = [...trades].reverse();
+  if (filter === 'week') {
+    const weekAgo = new Date(now - 7*86400000).toISOString().slice(0,10);
+    filtered = filtered.filter(t => t.date >= weekAgo);
+  } else if (filter === 'month') {
+    const monthKey = now.toISOString().slice(0,7);
+    filtered = filtered.filter(t => t.date.startsWith(monthKey));
+  }
+
+  // Stats
+  const wins = filtered.filter(t=>t.pnl>0).length;
+  const losses = filtered.filter(t=>t.pnl<0).length;
+  const total = filtered.length;
+  const totalDollar = filtered.reduce((s,t)=>s+(t.pnl*20),0);
+  const maxDD = calcMaxDD(filtered);
+  const avgRR = filtered.filter(t=>t.rr).reduce((s,t)=>s+(t.rr||0),0) / (filtered.filter(t=>t.rr).length||1);
+  const wr = total ? Math.round(wins/total*100) : 0;
+
+  document.getElementById('equity-stats').innerHTML = `
+    <div class="stat"><div class="stat-val ${totalDollar>=0?'pos':'neg'}">${totalDollar>=0?'+':''}$${Math.abs(totalDollar).toFixed(0)}</div><div class="stat-lbl">Чистый PnL</div></div>
+    <div class="stat"><div class="stat-val ${wr>=50?'pos':'neg'}">${wr}%</div><div class="stat-lbl">Win Rate</div></div>
+    <div class="stat"><div class="stat-val neg">-$${maxDD.toFixed(0)}</div><div class="stat-lbl">Max Drawdown</div></div>
+    <div class="stat"><div class="stat-val neu">${avgRR.toFixed(2)}R</div><div class="stat-lbl">Avg R:R</div></div>`;
+
+  drawEquityChart(filtered);
+  drawWeekdayChart(filtered);
+  renderModelStats(filtered);
+  renderSessionStats(filtered);
+}
+
+function calcMaxDD(ts) {
+  let peak = 0, eq = 0, maxDD = 0;
+  ts.forEach(t => {
+    eq += t.pnl * 20;
+    if (eq > peak) peak = eq;
+    const dd = peak - eq;
+    if (dd > maxDD) maxDD = dd;
+  });
+  return maxDD;
+}
+
+function drawEquityChart(ts) {
+  const canvas = document.getElementById('equity-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600;
+  const H = 240;
+  canvas.width = W; canvas.height = H;
+  ctx.clearRect(0,0,W,H);
+
+  if (!ts.length) {
+    ctx.fillStyle = '#454D61'; ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    ctx.fillText('Нет данных', W/2, H/2); return;
+  }
+
+  const pts = [0];
+  ts.forEach(t => pts.push(pts[pts.length-1] + t.pnl*20));
+  const mn = Math.min(...pts), mx = Math.max(...pts);
+  const range = mx - mn || 1;
+  const pad = { l:60, r:20, t:20, b:30 };
+  const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
+  const toX = i => pad.l + (i/(pts.length-1))*cW;
+  const toY = v => pad.t + (1-(v-mn)/range)*cH;
+
+  // Grid
+  ctx.strokeStyle = '#252A33'; ctx.lineWidth = 0.5;
+  [0,.25,.5,.75,1].forEach(f => {
+    const y = pad.t + f*cH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W-pad.r, y); ctx.stroke();
+    const val = mn + (1-f)*range;
+    ctx.fillStyle = '#7A8199'; ctx.font = '10px JetBrains Mono'; ctx.textAlign = 'right';
+    ctx.fillText((val>=0?'+':'')+val.toFixed(0), pad.l-6, y+3);
+  });
+
+  // Zero line
+  if (mn < 0 && mx > 0) {
+    const y0 = toY(0);
+    ctx.strokeStyle = '#454D61'; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(pad.l,y0); ctx.lineTo(W-pad.r,y0); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Area fill
+  const lastPts = pts[pts.length-1];
+  const areaColor = lastPts >= 0 ? 'rgba(0,196,140,0.1)' : 'rgba(232,93,74,0.1)';
+  const lineColor = lastPts >= 0 ? '#00C48C' : '#E85D4A';
+  ctx.beginPath();
+  pts.forEach((v,i) => { const x=toX(i),y=toY(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.lineTo(toX(pts.length-1), H-pad.b);
+  ctx.lineTo(toX(0), H-pad.b);
+  ctx.closePath();
+  ctx.fillStyle = areaColor; ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  pts.forEach((v,i) => { const x=toX(i),y=toY(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.strokeStyle = lineColor; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // Dots for each trade
+  pts.slice(1).forEach((v,i) => {
+    ctx.beginPath();
+    ctx.arc(toX(i+1), toY(v), 3, 0, Math.PI*2);
+    ctx.fillStyle = v >= pts[i] ? '#00C48C' : '#E85D4A'; ctx.fill();
+  });
+}
+
+function drawWeekdayChart(ts) {
+  const canvas = document.getElementById('weekday-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600; const H = 120;
+  canvas.width = W; canvas.height = H;
+  ctx.clearRect(0,0,W,H);
+
+  const days = ['Пн','Вт','Ср','Чт','Пт'];
+  const dayData = days.map((_,d) => {
+    const dayTrades = ts.filter(t => new Date(t.date).getDay() === (d+1));
+    const wins = dayTrades.filter(t=>t.pnl>0).length;
+    return { total: dayTrades.length, wins };
+  });
+
+  const barW = (W / days.length) - 20;
+  const pad = { l:30, r:10, t:10, b:30 };
+  days.forEach((day,i) => {
+    const d = dayData[i];
+    const wr = d.total ? d.wins/d.total : 0;
+    const barH = wr * (H - pad.t - pad.b);
+    const x = pad.l + i*(barW+20);
+    const y = H - pad.b - barH;
+    ctx.fillStyle = wr >= 0.5 ? 'rgba(0,196,140,0.7)' : wr > 0 ? 'rgba(240,160,48,0.7)' : '#252A33';
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH || 2, 4);
+    ctx.fill();
+    ctx.fillStyle = '#7A8199'; ctx.font = '11px Inter'; ctx.textAlign = 'center';
+    ctx.fillText(day, x + barW/2, H - 8);
+    if (d.total > 0) {
+      ctx.fillStyle = '#E8EAF0'; ctx.font = '10px Inter';
+      ctx.fillText(Math.round(wr*100)+'%', x + barW/2, y - 4);
+    }
+  });
+}
+
+function renderModelStats(ts) {
+  const models = {};
+  ts.forEach(t => {
+    if (!models[t.model]) models[t.model] = { wins:0, total:0, pts:0 };
+    models[t.model].total++;
+    if (t.pnl>0) models[t.model].wins++;
+    models[t.model].pts += t.pts;
+  });
+
+  const root = document.getElementById('model-stats');
+  if (!Object.keys(models).length) { root.innerHTML = '<div class="empty-state">Нет данных</div>'; return; }
+
+  root.innerHTML = Object.entries(models).map(([m, d]) => {
+    const wr = Math.round(d.wins/d.total*100);
+    const pnl = (d.pts*20).toFixed(0);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:12px;font-weight:600;flex:1">${m}</span>
+      <span style="font-size:11px;color:var(--text2)">${d.total} сд.</span>
+      <span style="font-size:11px;${wr>=50?'color:var(--green)':'color:var(--coral)'}">${wr}%</span>
+      <span style="font-family:var(--mono);font-size:11px;${d.pts>=0?'color:var(--green)':'color:var(--coral)'}">${d.pts>=0?'+':''}$${pnl}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSessionStats(ts) {
+  const sessions = {};
+  ts.forEach(t => {
+    const s = t.session || 'Другое';
+    if (!sessions[s]) sessions[s] = { wins:0, total:0, pts:0 };
+    sessions[s].total++;
+    if (t.pnl>0) sessions[s].wins++;
+    sessions[s].pts += t.pts;
+  });
+
+  const root = document.getElementById('session-stats');
+  if (!Object.keys(sessions).length) { root.innerHTML = '<div class="empty-state">Нет данных</div>'; return; }
+
+  root.innerHTML = Object.entries(sessions).map(([s, d]) => {
+    const wr = Math.round(d.wins/d.total*100);
+    const pnl = (d.pts*20).toFixed(0);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:11px;flex:1;color:var(--text2)">${s}</span>
+      <span style="font-size:11px;${wr>=50?'color:var(--green)':'color:var(--coral)'}">${wr}%</span>
+      <span style="font-family:var(--mono);font-size:11px;${d.pts>=0?'color:var(--green)':'color:var(--coral)'}">${d.pts>=0?'+':''}$${pnl}</span>
+    </div>`;
+  }).join('');
+}
+
+// =================== GLOSSARY ===================
+let glossFilter = 'all';
+function renderGlossary() {
+  const q = (document.getElementById('gloss-search').value || '').toLowerCase();
+  const tags = ['all', ...new Set(GLOSSARY.map(g=>g.tag))];
+  document.getElementById('gloss-filters').innerHTML = tags.map(t =>
+    `<button class="filter-btn${glossFilter===t?' active':''}" onclick="setGlossFilter('${t}')">${t==='all'?'Все':t}</button>`
+  ).join('');
+
+  const filtered = GLOSSARY.filter(g =>
+    (glossFilter === 'all' || g.tag === glossFilter) &&
+    (!q || g.term.toLowerCase().includes(q) || g.simple.toLowerCase().includes(q) || g.full.toLowerCase().includes(q))
+  );
+
+  const colorMap = { green:'var(--green)', coral:'var(--coral)', amber:'var(--amber)', purple:'var(--purple)' };
+  const bgMap = { green:'var(--green-dim)', coral:'var(--coral-dim)', amber:'var(--amber-dim)', purple:'var(--purple-dim)' };
+
+  document.getElementById('gloss-grid').innerHTML = filtered.map((g,i) =>
+    `<div class="gloss-card" id="gc-${i}" onclick="toggleGloss(${i})">
+      <div class="gc-head">
+        <div class="gc-term" style="color:${colorMap[g.color]||'var(--text)'}">${g.term}</div>
+        <div class="gc-tag" style="background:${bgMap[g.color]||'var(--s2)'};color:${colorMap[g.color]||'var(--text2)'}">${g.tag}</div>
+      </div>
+      <div class="gc-full">${g.full}</div>
+      <div class="gc-simple">${g.simple}</div>
+      <div class="gc-detail">${g.detail}</div>
+    </div>`
+  ).join('');
+}
+
+function setGlossFilter(f) { glossFilter = f; renderGlossary(); }
+function toggleGloss(i) { document.getElementById('gc-'+i)?.classList.toggle('expanded'); }
+
+// =================== CALENDAR ===================
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+
+function renderCalendar() {
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  document.getElementById('cal-month-label').textContent = monthNames[calMonth] + ' ' + calYear;
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d =>
+    `<div class="cal-day-label">${d}</div>`
+  ).join('');
+
+  const first = new Date(calYear, calMonth, 1);
+  const last = new Date(calYear, calMonth+1, 0);
+  const startDow = (first.getDay() + 6) % 7;
+  const today = todayKey();
+
+  for (let i = 0; i < startDow; i++) {
+    grid.innerHTML += '<div class="cal-cell empty"></div>';
+  }
+
+  for (let d = 1; d <= last.getDate(); d++) {
+    const dateKey = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayTrades = trades.filter(t => t.date === dateKey);
+    const dayPnl = dayTrades.reduce((s,t) => s+(t.pnl*20), 0);
+    const isToday = dateKey === today;
+    const hasTrades = dayTrades.length > 0;
+
+    grid.innerHTML += `<div class="cal-cell${isToday?' today':''}${hasTrades?' has-trades':''}" onclick="showCalDay('${dateKey}')">
+      <div class="cal-num">${d}</div>
+      ${hasTrades ? `<div class="cal-pnl ${dayPnl>=0?'pnl-pos':'pnl-neg'}">${dayPnl>=0?'+':''}$${Math.abs(dayPnl).toFixed(0)}</div>
+      <div class="cal-trades-count">${dayTrades.length} сд.</div>` : ''}
+    </div>`;
+  }
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+function showCalDay(dateKey) {
+  const dayTrades = trades.filter(t => t.date === dateKey);
+  const detail = document.getElementById('cal-day-detail');
+  if (!dayTrades.length) { detail.style.display='none'; return; }
+
+  const dayPnl = dayTrades.reduce((s,t)=>s+(t.pnl*20),0);
+  detail.style.display = 'block';
+  detail.innerHTML = `<div class="card">
+    <div class="card-header">
+      <span class="card-title">${dateKey}</span>
+      <span style="font-family:var(--mono);font-size:13px;${dayPnl>=0?'color:var(--green)':'color:var(--coral)'}">${dayPnl>=0?'+':''}$${dayPnl.toFixed(0)}</span>
+    </div>
+    <div style="overflow-x:auto"><table class="trade-table">
+      <thead><tr><th>Инстр.</th><th>Модель</th><th>Вход</th><th>Выход</th><th>PnL $</th><th>Заметки</th></tr></thead>
+      <tbody>${dayTrades.map(t => {
+        const pnlD = (t.pnl*20).toFixed(0);
+        return `<tr><td>${t.symbol}</td><td>${t.model}</td>
+          <td style="font-family:var(--mono)">${t.entry}</td>
+          <td style="font-family:var(--mono)">${t.exit}</td>
+          <td class="${t.pnl>=0?'pnl-pos':'pnl-neg'}">${t.pnl>=0?'+':''}$${pnlD}</td>
+          <td style="color:var(--text2);font-size:11px">${t.notes||'—'}</td></tr>`;
+      }).join('')}</tbody>
+    </table></div></div>`;
+}
+
+// =================== UTILS ===================
+function showFieldMsg(id, msg, color) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.color = color === 'green' ? 'var(--green)' : 'var(--coral)';
+  setTimeout(() => { el.style.display='none'; }, 3000);
+}
+
+// =================== START ===================
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('t-date').value = todayKey();
+  init();
+});
+</script>
+</body>
+</html>
